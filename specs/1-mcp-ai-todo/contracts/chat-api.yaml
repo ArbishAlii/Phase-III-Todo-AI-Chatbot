@@ -1,0 +1,103 @@
+openapi: 3.0.0
+info:
+  title: Chat API for AI Todo Chatbot
+  version: 1.0.0
+  description: API for natural language interaction with the AI Todo assistant
+servers:
+  - url: http://localhost:8001
+    description: Local development server
+
+paths:
+  /api/{user_id}/chat:
+    post:
+      summary: Send a message to the AI chatbot
+      description: Process a natural language request and return AI response with any tool executions
+      parameters:
+        - name: user_id
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          description: User ID making the request (must match authenticated user)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                message:
+                  type: string
+                  description: Natural language message from the user
+              required:
+                - message
+      responses:
+        '200':
+          description: AI response with potential tool execution results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                    description: Whether the request was processed successfully
+                  response:
+                    type: string
+                    description: AI's natural language response to the user
+                  error:
+                    type: string
+                    description: Error message if the request failed (optional)
+                  tool_executions:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        tool_call_id:
+                          type: string
+                          description: ID of the tool call
+                        output:
+                          type: string
+                          description: Natural language output of the tool execution
+                    description: Details of any tools executed during the request (optional)
+                  conversation_id:
+                    type: string
+                    format: uuid
+                    description: ID of the conversation (optional)
+        '400':
+          description: Bad request - invalid user_id or missing message
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '403':
+          description: Forbidden - user_id doesn't match authenticated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+        '500':
+          description: Internal server error - OpenAI API key not configured
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  detail:
+                    type: string
+      security:
+        - BearerAuth: []
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
